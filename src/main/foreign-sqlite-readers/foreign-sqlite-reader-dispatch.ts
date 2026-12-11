@@ -3,6 +3,7 @@ import type {
   ForeignSqliteReaderResponse
 } from './foreign-sqlite-reader-protocol'
 import { readBrowserHistorySqlite } from './readers/browser-history'
+import { readBrowserSiteCookieSource } from './readers/browser-site-cookie-source'
 import { readCursorProfile } from './readers/cursor-profile'
 import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
 import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
@@ -15,7 +16,7 @@ import { readCodexStateDbIndexedThreads } from '../codex/history/index/codex-sta
 /** Structured-clone requests may carry unknown kinds despite the static type. */
 export function handleForeignSqliteReaderRequest(
   request: ForeignSqliteReaderRequest
-): ForeignSqliteReaderResponse {
+): ForeignSqliteReaderResponse | Promise<ForeignSqliteReaderResponse> {
   // Destructuring here preserves request narrowing through kind and exhaustiveness at never.
   const { id, kind } = request
   try {
@@ -68,6 +69,15 @@ export function handleForeignSqliteReaderRequest(
             request.threadIds
           )
         }
+      case 'browserSiteCookieSource':
+        return readBrowserSiteCookieSource(request.site, request.nowMs).then(
+          (source): ForeignSqliteReaderResponse => ({ id, ok: true, value: { source } }),
+          (err: unknown): ForeignSqliteReaderResponse => ({
+            id,
+            ok: false,
+            error: err instanceof Error ? err.message : String(err)
+          })
+        )
       case 'browserHistory':
         return {
           id,
