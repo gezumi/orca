@@ -20,8 +20,15 @@ export async function importCookiesFromBrowser(
       : browser.family === 'safari'
         ? await importCookiesFromSafari(browser, targetPartition, options)
         : await importChromiumCookies(browser, targetPartition, options)
-  if (result.ok && result.summary.importedCookies > 0 && options.saveSessionCookies !== false) {
-    await saveSessionCookiesAfterImport(targetPartition)
+  if (result.ok && result.summary.importedCookies > 0) {
+    if (options.saveSessionCookies !== false) {
+      await saveSessionCookiesAfterImport(targetPartition)
+    }
+    void import('./sign-in-import/browser-sign-in-import-memory')
+      .then(({ recordSignInCookieImport }) =>
+        recordSignInCookieImport(targetPartition, options.sites)
+      )
+      .catch(() => {})
   }
   return result
 }
